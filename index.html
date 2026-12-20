@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeMaster - 初心者から上級者までの総合プログラミング学習</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'Inter', 'sans-serif'],
+                        mono: ['"Fira Code"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* コードエディタのタブサイズとフォーカス調整 */
+        textarea.code-editor {
+            tab-size: 2;
+            outline: none;
+            resize: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans h-screen flex flex-col overflow-hidden">
+
+    <!-- ヘッダー -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <!-- モバイル用メニューボタン -->
+            <button id="mobile-menu-btn" class="md:hidden text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white w-8 h-8 rounded-lg flex items-center justify-center font-bold font-mono shadow-lg shadow-blue-500/30">
+                    &lt;/&gt;
+                </div>
+                <h1 class="text-lg font-bold tracking-tight hidden sm:block">CodeMaster <span class="text-xs font-normal text-slate-400 ml-1">JS / アルゴリズム総合</span></h1>
+            </div>
+        </div>
+
+        <!-- 進捗バーとステータス -->
+        <div class="flex items-center gap-4">
+            <div class="hidden sm:flex items-center gap-3">
+                <span class="text-xs text-slate-400 font-medium">総合進捗</span>
+                <div class="w-32 bg-slate-800 rounded-full h-2.5 overflow-hidden border border-slate-700">
+                    <div id="progress-bar" class="bg-gradient-to-r from-blue-500 to-emerald-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="progress-text" class="text-xs font-bold text-emerald-400 w-9 text-right">0%</span>
+            </div>
+            <button id="reset-progress-btn" class="text-xs text-slate-400 hover:text-rose-400 transition px-2 py-1 rounded border border-slate-800 hover:border-rose-500/30" title="進捗をリセット">
+                <i class="fa-solid fa-rotate-right mr-1"></i>リセット
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツエリア -->
+    <div class="flex flex-1 overflow-hidden relative">
+
+        <!-- サイドバー（カリキュラム一覧） -->
+        <aside id="sidebar" class="bg-slate-900 border-r border-slate-800 w-72 shrink-0 flex flex-col absolute md:relative z-10 h-full transition-transform duration-300 -translate-x-full md:translate-x-0">
+            <div class="p-4 border-b border-slate-800">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">学習カリキュラム</h2>
+            </div>
+            <div id="curriculum-list" class="flex-1 overflow-y-auto p-3 space-y-6">
+                <!-- JavaScriptで動的に生成されます -->
+            </div>
+        </aside>
+
+        <!-- サイドバー背景オーバーレイ（モバイル用） -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 z-0 hidden md:hidden backdrop-blur-sm"></div>
+
+        <!-- 学習ワークスペース -->
+        <main class="flex-1 flex flex-col lg:flex-row overflow-hidden bg-slate-950">
+            
+            <!-- 左ペイン：解説・課題エリア -->
+            <section class="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800 overflow-y-auto p-5 lg:p-6">
+                <div class="max-w-3xl mx-auto w-full space-y-6">
+                    <!-- バッジとタイトル -->
+                    <div>
+                        <span id="lesson-badge" class="inline-block px-2.5 py-1 text-xs font-bold rounded-full mb-3 bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                            初級
+                        </span>
+                        <h2 id="lesson-title" class="text-2xl font-bold text-white leading-tight">
+                            レッスンを読み込み中...
+                        </h2>
+                    </div>
+
+                    <!-- 解説テキスト -->
+                    <div id="lesson-description" class="text-slate-300 leading-relaxed space-y-4 text-sm sm:text-base">
+                        <!-- 動的に挿入 -->
+                    </div>
+
+                    <!-- 課題ボックス -->
+                    <div class="bg-slate-900 border border-slate-700/80 rounded-xl p-5 shadow-lg">
+                        <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-bullseye"></i> 演習課題
+                        </h3>
+                        <p id="lesson-task" class="text-sm text-slate-200 leading-relaxed"></p>
+                    </div>
+
+                    <!-- アクションボタン（ヒント・解答・完了） -->
+                    <div class="flex flex-wrap items-center gap-3 pt-2">
+                        <button id="hint-btn" class="px-4 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg border border-slate-700 transition flex items-center gap-2">
+                            <i class="fa-regular fa-lightbulb"></i> ヒントを見る
+                        </button>
+                        <button id="solution-btn" class="px-4 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 rounded-lg border border-slate-700 transition flex items-center gap-2">
+                            <i class="fa-solid fa-key"></i> 解答を読み込む
+                        </button>
+                    </div>
+
+                    <!-- ヒント表示エリア -->
+                    <div id="hint-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-sm text-amber-200">
+                        <p class="font-bold mb-1"><i class="fa-regular fa-lightbulb mr-1"></i>ヒント:</p>
+                        <p id="hint-text"></p>
+                    </div>
+
+                    <!-- ナビゲーションボタン -->
+                    <div class="flex items-center justify-between pt-6 border-t border-slate-800/80">
+                        <button id="prev-btn" class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 rounded-lg border border-slate-800 transition disabled:opacity-30 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-chevron-left mr-2"></i>前のレッスン
+                        </button>
+                        <button id="next-btn" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-lg shadow-blue-500/20 transition disabled:opacity-30 disabled:cursor-not-allowed">
+                            次のレッスン<i class="fa-solid fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右ペイン：コードエディタ＆コンソール -->
+            <section class="flex-1 flex flex-col bg-[#0d1117] h-[50vh] lg:h-full">
+                <!-- エディタヘッダー -->
+                <div class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+                        <i class="fa-brands fa-js text-yellow-400 text-sm"></i>
+                        <span>script.js</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="reset-code-btn" class="px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-md transition" title="初期コードに戻す">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                        <button id="run-btn" class="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md shadow-lg shadow-emerald-500/20 transition flex items-center gap-2">
+                            <i class="fa-solid fa-play"></i> 実行 (Ctrl+Enter)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- エディタ本体 -->
+                <div class="flex-1 relative overflow-hidden">
+                    <textarea id="code-editor" spellcheck="false" class="code-editor w-full h-full bg-[#0d1117] text-slate-200 font-mono text-sm p-4 leading-relaxed focus:ring-0 border-0"></textarea>
+                </div>
+
+                <!-- コンソール出力エリア -->
+                <div class="h-48 lg:h-56 bg-slate-900 border-t border-slate-800 flex flex-col shrink-0">
+                    <div class="px-4 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-terminal"></i> 実行結果 / コンソール
+                        </span>
+                        <button id="clear-console-btn" class="text-xs text-slate-500 hover:text-slate-300 transition">
+                            クリア
+                        </button>
+                    </div>
+                    <div id="console-output" class="flex-1 p-4 font-mono text-xs sm:text-sm overflow-y-auto space-y-1.5 text-slate-300">
+                        <div class="text-slate-500 italic">「実行」ボタンを押すと、ここに結果が表示されます。</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- カスタム通知トースト（alertの代わり） -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 確認モーダル（confirmの代わり） -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">確認</h3>
+            <p id="confirm-message" class="text-sm text-slate-300 mb-6"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-lg transition">キャンセル</button>
+                <button id="confirm-ok" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg transition">実行する</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * カリキュラムデータ（初心者から上級者まで網羅）
+         */
+        const curriculum = [
+            {
+                level: "初級：基礎文法",
+                badgeClass: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+                lessons: [
+                    {
+                        id: "beg-1",
+                        title: "1. 変数とデータ型・出力",
+                        description: `
+                            <p>プログラミングの第一歩は、データを保存する箱である<strong>「変数」</strong>と、画面に結果を表示する<strong>「出力」</strong>を学ぶことです。</p>
+                            <p>JavaScriptでは、変更しない値には <code>const</code>、後から変更する値には <code>let</code> を使用します。また、コンソールに文字を表示するには <code>console.log()</code> を使います。</p>
+                        `,
+                        task: "変数 `name` にあなたの名前（文字列）を、変数 `level` に数値の `1` を代入し、「こんにちは、[name]さん！レベルは[level]です。」とコンソールに出力してください。",
+                        starterCode: `// 変数を作成しましょう\nconst name = "太郎";\nlet level = 1;\n\n// console.log() を使って出力しましょう\nconsole.log("ここにメッセージを書く");`,
+                        hint: "テンプレートリテラル（バッククォート ` で囲み、${変数名} を使う）または + 演算子で文字列を結合できます。",
+                        solution: `const name = "太郎";\nlet level = 1;\n\nconsole.log(\`こんにちは、\${name}さん！レベルは\${level}です。\`);`,
+                        check: (logs) => logs.some(log => log.includes("こんにちは") && log.includes("レベルは1です"))
+                    },
+                    {
+                        id: "beg-2",
+                        title: "2. 条件分岐 (if / else)",
+                        description: `
+                            <p>プログラムに「もし〜ならAをする、そうでなければBをする」という判断力を与えるのが<strong>条件分岐</strong>です。</p>
+                            <p><code>if (条件) { ... } else { ... }</code> のように記述します。</p>
+                        `,
+                        task: "変数 `score` の値が 80 以上なら `\"合格\"`、そうでなければ `\"不合格\"` と出力する条件分岐を書いてください。",
+                        starterCode: `const score = 85;\n\n// ここに if / else 文を書いてください\n`,
+                        hint: "if (score >= 80) { console.log('合格'); } else { ... } の形で書いてみましょう。",
+                        solution: `const score = 85;\n\nif (score >= 80) {\n  console.log("合格");\n} else {\n  console.log("不合格");\n}`,
+                        check: (logs) => logs.some(log => log.includes("合格"))
+                    },
+                    {
+                        id: "beg-3",
+                        title: "3. 繰り返し処理 (forループ)",
+                        description: `
+                            <p>同じ処理を何度も繰り返したいときは、<strong>ループ（for文）</strong>を使います。</p>
+                            <p><code>for (let i = 1; i <= 5; i++)</code> のように書くと、変数 <code>i</code> が 1 から 5 まで 1 ずつ増えながら中の処理が繰り返されます。</p>
+                        `,
+                        task: "forループを使って、1から10までの数値をすべて足し合わせた合計値（55）を計算し、コンソールに出力してください。",
+                        starterCode: `let total = 0;\n\n// 1から10までループして total に加算しましょう\n\nconsole.log(total);`,
+                        hint: "for (let i = 1; i <= 10; i++) { total += i; } のように記述します。",
+                        solution: `let total = 0;\n\nfor (let i = 1; i <= 10; i++) {\n  total += i;\n}\n\nconsole.log(total);`,
+                        check: (logs) => logs.some(log => log.trim() === "55")
+                    }
+                ]
+            },
+            {
+                level: "中級：実践的なデータ操作",
+                badgeClass: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+                lessons: [
+                    {
+                        id: "int-1",
+                        title: "4. 関数とアロー関数",
+                        description: `
+                            <p>よく使う処理をひとまとめにして再利用できるようにしたものが<strong>関数</strong>です。</p>
+                            <p>モダンなJavaScriptでは、<code>const add = (a, b) => a + b;</code> のように書く<strong>アロー関数</strong>がよく使われます。</p>
+                        `,
+                        task: "数値 `price` を受け取り、消費税（10%）を含めた金額を返す関数 `calcTax` を作成し、1000円を渡した結果を出力してください。",
+                        starterCode: `// 消費税10%を計算するアロー関数を作成\nconst calcTax = (price) => {\n  // ここに処理を書く\n};\n\nconsole.log(calcTax(1000));`,
+                        hint: "price * 1.1 を return します。Math.floor(price * 1.1) を使うと小数点誤差を防げます。",
+                        solution: `const calcTax = (price) => {\n  return Math.floor(price * 1.1);\n};\n\nconsole.log(calcTax(1000));`,
+                        check: (logs) => logs.some(log => log.includes("1100"))
+                    },
+                    {
+                        id: "int-2",
+                        title: "5. 配列操作 (map / filter)",
+                        description: `
+                            <p>配列のデータを効率よく変換・抽出するには、<code>for</code> ループの代わりに <code>map</code> や <code>filter</code> といった高階関数を使います。</p>
+                            <ul class="list-disc list-inside space-y-1 ml-2 text-slate-300">
+                                <li><code>filter</code>: 条件に合う要素だけを抽出して新しい配列を作る</li>
+                                <li><code>map</code>: すべての要素を変換して新しい配列を作る</li>
+                            </ul>
+                        `,
+                        task: "配列 `numbers` から「偶数だけ」を抽出し、さらにそれぞれの数値を「2倍」にした新しい配列を出力してください。",
+                        starterCode: `const numbers = [1, 2, 3, 4, 5, 6];\n\n// filterとmapを組み合わせてみましょう\nconst result = numbers;\n\nconsole.log(result);`,
+                        hint: "numbers.filter(n => n % 2 === 0).map(n => n * 2) のようにメソッドチェーンで書けます。",
+                        solution: `const numbers = [1, 2, 3, 4, 5, 6];\n\nconst result = numbers\n  .filter(n => n % 2 === 0)\n  .map(n => n * 2);\n\nconsole.log(result);`,
+                        check: (logs) => logs.some(log => log.includes("4") && log.includes("8") && log.includes("12"))
+                    },
+                    {
+                        id: "int-3",
+                        title: "6. 非同期処理 (Promise / async・await)",
+                        description: `
+                            <p>Web開発では、API通信やタイマーなど、時間がかかる処理を<strong>非同期処理</strong>として扱います。</p>
+                            <p><code>async / await</code> を使うと、非同期処理をまるで同期処理のように読みやすく書くことができます。</p>
+                        `,
+                        task: "すでに用意されている `fetchData()` を `await` を使って呼び出し、取得したデータをコンソールに出力してください。",
+                        starterCode: `// 擬似的なAPI通信関数（変更不要）\nconst fetchData = () => new Promise(resolve => {\n  setTimeout(() => resolve("データ取得完了！"), 500);\n});\n\n// async関数を作成して呼び出しましょう\nasync function main() {\n  // ここに await fetchData() を書く\n}\n\nmain();`,
+                        hint: "const data = await fetchData(); console.log(data); と記述します。",
+                        solution: `const fetchData = () => new Promise(resolve => {\n  setTimeout(() => resolve("データ取得完了！"), 500);\n});\n\nasync function main() {\n  const data = await fetchData();\n  console.log(data);\n}\n\nmain();`,
+                        check: (logs) => logs.some(log => log.includes("データ取得完了！"))
+                    }
+                ]
+            },
+            {
+                level: "上級：アルゴリズム・設計",
+                badgeClass: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+                lessons: [
+                    {
+                        id: "adv-1",
+                        title: "7. 再帰関数 (フィボナッチ数列)",
+                        description: `
+                            <p>関数が自分自身を呼び出す手法を<strong>再帰（Recursion）</strong>と呼びます。複雑な木構造の探索や分割統治法で威力を発揮します。</p>
+                            <p>必ず再帰を終了させる条件（ベースケース）を記述しないと、無限ループ（スタックオーバーフロー）になるため注意が必要です。</p>
+                        `,
+                        task: "再帰関数またはメモ化を用いて、フィボナッチ数列の 10番目（n=10 のとき 55）を求める関数 `fib(n)` を実装し、`fib(10)` を出力してください。",
+                        starterCode: `// フィボナッチ数列: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55...\nfunction fib(n) {\n  // ベースケースと再帰呼び出しを記述\n}\n\nconsole.log(fib(10));`,
+                        hint: "if (n <= 1) return n; return fib(n - 1) + fib(n - 2); が基本形です。",
+                        solution: `function fib(n, memo = {}) {\n  if (n in memo) return memo[n];\n  if (n <= 1) return n;\n  memo[n] = fib(n - 1, memo) + fib(n - 2, memo);\n  return memo[n];\n}\n\nconsole.log(fib(10));`,
+                        check: (logs) => logs.some(log => log.trim() === "55")
+                    },
+                    {
+                        id: "adv-2",
+                        title: "8. アルゴリズム (Two Sum問題)",
+                        description: `
+                            <p>計算量（Time Complexity）を意識したコードを書くことは上級者への必須スキルです。</p>
+                            <p>二重ループ（O(n²)）を使わず、<strong>ハッシュマップ（Map/Object）</strong>を使って O(n) の高速なアルゴリズムを実装してみましょう。</p>
+                        `,
+                        task: "整数の配列 `nums` と目標値 `target` が与えられます。足して `target` になる2つの数値のインデックス（配列番号）を `[i, j]` の形式で返す関数を実装してください。",
+                        starterCode: `function twoSum(nums, target) {\n  const map = new Map();\n  // O(n) で解いてみましょう\n  for (let i = 0; i < nums.length; i++) {\n    const diff = target - nums[i];\n    // mapにdiffが存在するかチェック\n  }\n}\n\nconsole.log(twoSum([2, 7, 11, 15], 9)); // [0, 1] が出力されれば正解`,
+                        hint: "if (map.has(diff)) return [map.get(diff), i]; を行い、なければ map.set(nums[i], i); します。",
+                        solution: `function twoSum(nums, target) {\n  const map = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const diff = target - nums[i];\n    if (map.has(diff)) {\n      return [map.get(diff), i];\n    }\n    map.set(nums[i], i);\n  }\n}\n\nconsole.log(twoSum([2, 7, 11, 15], 9));`,
+                        check: (logs) => logs.some(log => log.includes("0") && log.includes("1"))
+                    }
+                ]
+            }
+        ];
+
+        // フラットなレッスン配列を作成（前後移動用）
+        const allLessons = curriculum.flatMap(group => 
+            group.lessons.map(lesson => ({ ...lesson, level: group.level, badgeClass: group.badgeClass }))
+        );
+
+        // 状態管理
+        let currentLessonIndex = 0;
+        let completedLessons = JSON.parse(localStorage.getItem('codemaster_progress')) || [];
+
+        // DOM要素の取得
+        const curriculumListEl = document.getElementById('curriculum-list');
+        const lessonBadgeEl = document.getElementById('lesson-badge');
+        const lessonTitleEl = document.getElementById('lesson-title');
+        const lessonDescEl = document.getElementById('lesson-description');
+        const lessonTaskEl = document.getElementById('lesson-task');
+        const codeEditorEl = document.getElementById('code-editor');
+        const consoleOutputEl = document.getElementById('console-output');
+        const hintBoxEl = document.getElementById('hint-box');
+        const hintTextEl = document.getElementById('hint-text');
+        const progressBarEl = document.getElementById('progress-bar');
+        const progressTextEl = document.getElementById('progress-text');
+
+        // ボタン要素
+        const runBtn = document.getElementById('run-btn');
+        const resetCodeBtn = document.getElementById('reset-code-btn');
+        const clearConsoleBtn = document.getElementById('clear-console-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const solutionBtn = document.getElementById('solution-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const resetProgressBtn = document.getElementById('reset-progress-btn');
+
+        // モバイルメニュー用
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const sidebarEl = document.getElementById('sidebar');
+        const sidebarOverlayEl = document.getElementById('sidebar-overlay');
+
+        // トースト通知表示関数
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-blue-600';
+            const icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info';
+            
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-lg shadow-xl text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            
+            document.getElementById('toast-container').appendChild(toast);
+            
+            // アニメーション表示
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // カスタム確認モーダル
+        function showConfirm(message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const okBtn = document.getElementById('confirm-ok');
+            const cancelBtn = document.getElementById('confirm-cancel');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        }
+
+        // サイドバー（カリキュラム）を描画
+        function renderSidebar() {
+            curriculumListEl.innerHTML = '';
+            let globalIdx = 0;
+
+            curriculum.forEach(group => {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'space-y-2';
+
+                const groupTitle = document.createElement('h3');
+                groupTitle.className = 'text-xs font-bold text-slate-400 px-2 mb-1';
+                groupTitle.textContent = group.level;
+                groupDiv.appendChild(groupTitle);
+
+                const listUl = document.createElement('ul');
+                listUl.className = 'space-y-1';
+
+                group.lessons.forEach(lesson => {
+                    const idx = globalIdx++;
+                    const isCompleted = completedLessons.includes(lesson.id);
+                    const isActive = idx === currentLessonIndex;
+
+                    const li = document.createElement('li');
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left px-3 py-2.5 rounded-lg text-xs sm:text-sm flex items-center justify-between transition ${
+                        isActive 
+                            ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 font-semibold' 
+                            : 'text-slate-300 hover:bg-slate-800/80 border border-transparent'
+                    }`;
+                    
+                    btn.innerHTML = `
+                        <span class="truncate pr-2">${lesson.title}</span>
+                        ${isCompleted 
+                            ? '<i class="fa-solid fa-circle-check text-emerald-400 shrink-0"></i>' 
+                            : '<i class="fa-regular fa-circle text-slate-600 shrink-0"></i>'}
+                    `;
+
+                    btn.onclick = () => {
+                        loadLesson(idx);
+                        // モバイル時はサイドバーを閉じる
+                        sidebarEl.classList.add('-translate-x-full');
+                        sidebarOverlayEl.classList.add('hidden');
+                    };
+
+                    li.appendChild(btn);
+                    listUl.appendChild(li);
+                });
+
+                groupDiv.appendChild(listUl);
+                curriculumListEl.appendChild(groupDiv);
+            });
+
+            updateProgress();
+        }
+
+        // 進捗バーを更新
+        function updateProgress() {
+            const total = allLessons.length;
+            const completed = completedLessons.length;
+            const percent = Math.round((completed / total) * 100);
+            progressBarEl.style.width = `${percent}%`;
+            progressTextEl.textContent = `${percent}%`;
+        }
+
+        // レッスンを読み込み
+        function loadLesson(index) {
+            currentLessonIndex = index;
+            const lesson = allLessons[index];
+
+            lessonBadgeEl.textContent = lesson.level;
+            lessonBadgeEl.className = `inline-block px-2.5 py-1 text-xs font-bold rounded-full mb-3 border ${lesson.badgeClass}`;
+            lessonTitleEl.textContent = lesson.title;
+            lessonDescEl.innerHTML = lesson.description;
+            lessonTaskEl.textContent = lesson.task;
+            codeEditorEl.value = lesson.starterCode;
+            hintTextEl.textContent = lesson.hint;
+            hintBoxEl.classList.add('hidden');
+
+            // コンソールリセット
+            consoleOutputEl.innerHTML = '<div class="text-slate-500 italic">「実行」ボタンを押すと、ここに結果が表示されます。</div>';
+
+            // 前後ボタンの状態更新
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === allLessons.length - 1;
+
+            renderSidebar();
+        }
+
+        // ログをコンソールDOMに追加
+        function appendConsoleLog(text, type = 'log') {
+            const line = document.createElement('div');
+            if (type === 'error') {
+                line.className = 'text-rose-400 bg-rose-500/10 px-2 py-1 rounded border border-rose-500/20';
+                line.innerHTML = `<i class="fa-solid fa-xmark mr-2"></i>${escapeHtml(text)}`;
+            } else if (type === 'system') {
+                line.className = 'text-emerald-400 font-bold pt-2 border-t border-slate-800 mt-2';
+                line.innerHTML = `<i class="fa-solid fa-check-double mr-2"></i>${escapeHtml(text)}`;
+            } else {
+                line.className = 'text-slate-200 whitespace-pre-wrap break-words';
+                line.textContent = `> ${text}`;
+            }
+            consoleOutputEl.appendChild(line);
+            consoleOutputEl.scrollTop = consoleOutputEl.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // コードを実行する関数（非同期対応）
+        async function runCode() {
+            const code = codeEditorEl.value;
+            const lesson = allLessons[currentLessonIndex];
+            consoleOutputEl.innerHTML = '';
+            const capturedLogs = [];
+
+            // 一時的なconsole.logフック
+            const originalLog = console.log;
+            console.log = (...args) => {
+                const formatted = args.map(arg => {
+                    if (typeof arg === 'object' && arg !== null) {
+                        try { return JSON.stringify(arg); } catch (e) { return String(arg); }
+                    }
+                    return String(arg);
+                }).join(' ');
+                capturedLogs.push(formatted);
+                appendConsoleLog(formatted, 'log');
+                originalLog.apply(console, args);
+            };
+
+            try {
+                // 非同期関数としてラップして実行
+                const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+                const fn = new AsyncFunction(code);
+                await fn();
+
+                // setTimeoutなどの非同期ログを少し待機してから判定
+                setTimeout(() => {
+                    if (lesson.check(capturedLogs)) {
+                        appendConsoleLog("課題クリア！おめでとうございます！", "system");
+                        if (!completedLessons.includes(lesson.id)) {
+                            completedLessons.push(lesson.id);
+                            localStorage.setItem('codemaster_progress', JSON.stringify(completedLessons));
+                            renderSidebar();
+                            showToast(`「${lesson.title}」をクリアしました！`, 'success');
+                        }
+                    }
+                    // console.logを元に戻す
+                    console.log = originalLog;
+                }, 600);
+
+            } catch (err) {
+                appendConsoleLog(`${err.name}: ${err.message}`, 'error');
+                console.log = originalLog;
+            }
+        }
+
+        // イベントリスナー設定
+        runBtn.addEventListener('click', runCode);
+
+        // Ctrl+Enter / Cmd+Enter で実行
+        codeEditorEl.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                runCode();
+            }
+            // Tabキーでスペース2つを挿入
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = codeEditorEl.selectionStart;
+                const end = codeEditorEl.selectionEnd;
+                codeEditorEl.value = codeEditorEl.value.substring(0, start) + '  ' + codeEditorEl.value.substring(end);
+                codeEditorEl.selectionStart = codeEditorEl.selectionEnd = start + 2;
+            }
+        });
+
+        resetCodeBtn.addEventListener('click', () => {
+            codeEditorEl.value = allLessons[currentLessonIndex].starterCode;
+            showToast('初期コードに戻しました', 'info');
+        });
+
+        clearConsoleBtn.addEventListener('click', () => {
+            consoleOutputEl.innerHTML = '<div class="text-slate-500 italic">コンソールをクリアしました。</div>';
+        });
+
+        hintBtn.addEventListener('click', () => {
+            hintBoxEl.classList.toggle('hidden');
+        });
+
+        solutionBtn.addEventListener('click', () => {
+            codeEditorEl.value = allLessons[currentLessonIndex].solution;
+            showToast('模範解答を読み込みました。「実行」して確認しましょう！', 'info');
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentLessonIndex > 0) loadLesson(currentLessonIndex - 1);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentLessonIndex < allLessons.length - 1) loadLesson(currentLessonIndex + 1);
+        });
+
+        resetProgressBtn.addEventListener('click', () => {
+            showConfirm('すべての学習進捗をリセットしてもよろしいですか？', () => {
+                completedLessons = [];
+                localStorage.removeItem('codemaster_progress');
+                renderSidebar();
+                showToast('進捗をリセットしました', 'info');
+            });
+        });
+
+        // モバイル用サイドバー開閉
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebarEl.classList.remove('-translate-x-full');
+            sidebarOverlayEl.classList.remove('hidden');
+        });
+        sidebarOverlayEl.addEventListener('click', () => {
+            sidebarEl.classList.add('-translate-x-full');
+            sidebarOverlayEl.classList.add('hidden');
+        });
+
+        // 初期化実行
+        window.onload = () => {
+            loadLesson(0);
+        };
+    </script>
+</body>
+</html>
